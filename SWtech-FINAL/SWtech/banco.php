@@ -102,59 +102,111 @@ if (isset($_POST['B3'])) {
     exit();
 }
 /* B4 - REGISTRAR PEDIDO SIMULADO */
-if(isset($_POST['B4'])){
-    if(!isset($_SESSION['Logado']) || $_SESSION['Logado'] !== 'ok'){ header('Location: login.php'); exit(); }
-    $id_usuario = (int)$_SESSION['id_usuario'];
-    $forma = $_POST['forma_pagamento'] ?? '';
-    $parcelas = $_POST['parcelas'] ?? '';
-    $formas_validas = ['Pix', 'Boleto', 'Cartao de Credito'];
-    if(!in_array($forma, $formas_validas, true)){ $_SESSION['erro_pedido'] = 'Selecione uma forma de pagamento válida.'; header('Location: confirmar.php'); exit(); }
-    if($forma !== 'Cartao de Credito'){ $parcelas = ''; }
+if (isset($_POST['B4'])) {
 
-    $stmt = $conn->prepare('SELECT c.id_produto, c.quantidade, p.nome, p.preco FROM carrinho c INNER JOIN produtos p ON p.id = c.id_produto WHERE c.id_sessao = ?');
-    $stmt->bind_param('s', $id_sessao);
-    $stmt->execute();
-    $resultado = $stmt->get_result();
-    $itens = [];
+    if (!isset($_SESSION['Logado']) || $_SESSION['Logado'] != 'ok') {
+        header('Location: login.php');
+        exit();
+    }
+
+    $id_usuario = (int)$_SESSION['id_usuario'];
+    $usuario = mysqli_real_escape_string($conn, $_SESSION['Nome_Usuario']);
+
+    $forma = mysqli_real_escape_string($conn, $_POST['forma_pagamento']);
+    $parcelas = mysqli_real_escape_string($conn, $_POST['parcelas']);
+
+    $sql = "SELECT c.id_produto, c.quantidade, p.nome, p.preco
+            FROM carrinho c
+            INNER JOIN produtos p ON p.id = c.id_produto
+            WHERE c.id_sessao = '$id_sessao'";
+
+    $resultado = mysqli_query($conn, $sql);
+
+    $itens = array();
     $total = 0;
     $descricao = '';
-    while($item = $resultado->fetch_assoc()){
+
+    while ($item = mysqli_fetch_assoc($resultado)) {
         $itens[] = $item;
-        $total += $item['preco'] * $item['quantidade'];
-        $descricao .= $item['nome'] . ' (Qtd: ' . $item['quantidade'] . ') | ';
+        $total = $total + ($item['preco'] * $item['quantidade']);
+
+        $descricao = $descricao . $item['nome'] .
+        ' (Quantidade: ' . $item['quantidade'] . ') ';
     }
-    if(count($itens) === 0){ $_SESSION['erro_pedido'] = 'Não é possível finalizar um carrinho vazio.'; header('Location: carrinho.php'); exit(); }
 
-    $conn->begin_transaction();
-    try{
-        $numero = random_int(100000, 999999);
-        $data = date('Y-m-d H:i:s');
-        $stmt = $conn->prepare('INSERT INTO vendas (numero_venda, usuario, descricao_itens, data_hora, total_venda, forma_pagamento, parcelas, id_usuario) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-        $stmt->bind_param('isssdssi', $numero, $_SESSION['Nome_Usuario'], $descricao, $data, $total, $forma, $parcelas, $id_usuario);
-        $stmt->execute();
-        $id_venda = $conn->insert_id;
+    if (count($itens) == 0) {
+        $_SESSION['erro_pedido'] = 'Seu carrinho está vazio.';
+        header('Location: carrinho.php');
+        exit();
+    }
 
-        $stmt_item = $conn->prepare('INSERT INTO itens_venda (id_venda, id_produto, quantidade, preco_unitario) VALUES (?, ?, ?, ?)');
-        foreach($itens as $item){
-            $produto_id = (int)$item['id_produto'];
+    if ($forma != 'Pix' && $forma != 'Boleto' && $forma != 'Cartao de Credito') {
+        $_SESSION['erro_pedido'] = 'Selecione uma forma de pagamento.';
+        header('Location: confirmar.php');
+        exit();
+    }
+
+    if ($forma != 'Cartao de Credito') {
+        $parcelas = '';
+    }
+
+    $numero = rand(100000, 999999);
+    $data = date('Y-m-d H:i:s');
+
+    mysqli_begin_transaction($conn);
+
+    $sql = "INSERT INTO vendas
+    (numero_venda, usuario, descricao_itens, data_hora,
+    total_venda, forma_pagamento, parcelas, id_usuario)
+    VALUES
+    ($numero, '$usuario', '$descricao', '$data',
+    $total, '$forma', '$parcelas', $id_usuario)";
+
+    $resultado_venda = mysqli_query($conn, $sql);
+
+    if ($resultado_venda) {
+
+        $id_venda = mysqli_insert_id($conn);
+        $erro = false;
+
+        foreach ($itens as $item) {
+
+            $id_produto = (int)$item['id_produto'];
             $quantidade = (int)$item['quantidade'];
             $preco = (float)$item['preco'];
-            $stmt_item->bind_param('iiid', $id_venda, $produto_id, $quantidade, $preco);
-            $stmt_item->execute();
+
+            $sql_item = "INSERT INTO itens_venda
+            (id_venda, id_produto, quantidade, preco_unitario)
+            VALUES ($id_venda, $id_produto, $quantidade, $preco)";
+
+            if (!mysqli_query($conn, $sql_item)) {
+                $erro = true;
+            }
         }
-        $stmt = $conn->prepare('DELETE FROM carrinho WHERE id_sessao = ?');
-        $stmt->bind_param('s', $id_sessao);
-        $stmt->execute();
-        $conn->commit();
-        $_SESSION['pedido'] = $numero;
-        $_SESSION['pagamento_simulado'] = true;
-        header('Location: sucesso.php'); exit();
-    }catch(Exception $e){
-        $conn->rollback();
-        error_log('Erro ao registrar pedido SWtech: ' . $e->getMessage());
-        $_SESSION['erro_pedido'] = 'Não foi possível registrar o pedido. Tente novamente.';
-        header('Location: confirmar.php'); exit();
+
+        $sql_limpar = "DELETE FROM carrinho
+        WHERE id_sessao = '$id_sessao'";
+
+        if (!mysqli_query($conn, $sql_limpar)) {
+            $erro = true;
+        }
+
+        if (!$erro) {
+            mysqli_commit($conn);
+
+            $_SESSION['pedido'] = $numero;
+            $_SESSION['pagamento_simulado'] = true;
+
+            header('Location: sucesso.php');
+            exit();
+        }
     }
+
+    mysqli_rollback($conn);
+
+    $_SESSION['erro_pedido'] = 'Não foi possível registrar o pedido.';
+    header('Location: confirmar.php');
+    exit();
 }
 
 /* B5 - ATUALIZAR QUANTIDADE DO CARRINHO */
