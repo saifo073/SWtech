@@ -153,15 +153,40 @@ if(isset($_POST['B4'])){
 }
 
 /* B5 - ATUALIZAR QUANTIDADE DO CARRINHO */
-if(isset($_POST['B5'])){
-    $id_produto = (int)($_POST['id_produto'] ?? 0);
-    $quantidade = (int)($_POST['quantidade'] ?? 1);
-    if($id_produto > 0 && $quantidade > 0 && $quantidade <= 99){
-        $stmt = $conn->prepare('UPDATE carrinho SET quantidade = ? WHERE id_sessao = ? AND id_produto = ?');
-        $stmt->bind_param('isi', $quantidade, $id_sessao, $id_produto);
-        $stmt->execute();
+if (isset($_POST['acao_quantidade'])) {
+
+    $id_produto = (int)$_POST['id_produto'];
+    $acao = $_POST['acao_quantidade'];
+
+    $sql = "SELECT quantidade FROM carrinho
+            WHERE id_sessao = '$id_sessao'
+            AND id_produto = $id_produto";
+
+    $resultado = mysqli_query($conn, $sql);
+
+    if ($resultado && mysqli_num_rows($resultado) > 0) {
+
+        $item = mysqli_fetch_assoc($resultado);
+        $quantidade = $item['quantidade'];
+
+        if ($acao == 'mais' && $quantidade < 99) {
+            $quantidade = $quantidade + 1;
+        }
+
+        if ($acao == 'menos' && $quantidade > 1) {
+            $quantidade = $quantidade - 1;
+        }
+
+        $sql = "UPDATE carrinho
+                SET quantidade = $quantidade
+                WHERE id_sessao = '$id_sessao'
+                AND id_produto = $id_produto";
+
+        mysqli_query($conn, $sql);
     }
-    header('Location: carrinho.php'); exit();
+
+    header('Location: carrinho.php');
+    exit();
 }
 
 /* B6 - ADICIONAR PRODUTO AO CARRINHO */
