@@ -14,66 +14,99 @@ mysqli_set_charset($conn, "utf8mb4");
 $id_sessao = session_id();
 $id_sessao = mysqli_real_escape_string($conn, $id_sessao);
 
-/* B1 - PRIMEIRA ETAPA DO CADASTRO */
-if(isset($_POST['B1'])){
-    $nome = trim($_POST['nome'] ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $cpf = preg_replace('/\D/', '', $_POST['cpf'] ?? '');
-    $endereco = trim($_POST['endereco'] ?? '');
-    $bairro = trim($_POST['bairro'] ?? '');
-    $cidade = trim($_POST['cidade'] ?? '');
-    $estado = strtoupper(trim($_POST['estado'] ?? ''));
-    $cep = trim($_POST['cep'] ?? '');
+/* B1 - CADASTRO */
+if (isset($_POST['B1'])) {
 
-    if($nome === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($cpf) !== 11 || $endereco === '' || $bairro === '' || $cidade === '' || strlen($estado) !== 2 || $cep === ''){
-        $_SESSION['erro_cadastro'] = 'Confira os dados informados.';
-        header('Location: cadastro1.php'); exit();
-    }
+    $nome = mysqli_real_escape_string($conn, $_POST['nome']);
+    $email = mysqli_real_escape_string($conn, $_POST['email']);
+    $cpf = mysqli_real_escape_string($conn, $_POST['cpf']);
+    $endereco = mysqli_real_escape_string($conn, $_POST['endereco']);
+    $bairro = mysqli_real_escape_string($conn, $_POST['bairro']);
+    $cidade = mysqli_real_escape_string($conn, $_POST['cidade']);
+    $estado = mysqli_real_escape_string($conn, $_POST['estado']);
+    $cep = mysqli_real_escape_string($conn, $_POST['cep']);
 
-    $stmt = $conn->prepare('INSERT INTO usuarios (nome, email, cpf, endereco, bairro, cidade, estado, cep) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-    $stmt->bind_param('ssssssss', $nome, $email, $cpf, $endereco, $bairro, $cidade, $estado, $cep);
-    if(!$stmt->execute()){
-        $_SESSION['erro_cadastro'] = $stmt->errno == 1062 ? 'Este CPF ou e-mail já está cadastrado.' : 'Não foi possível salvar os dados.';
-        header('Location: cadastro1.php'); exit();
+    $sql = "INSERT INTO usuarios
+    (nome, email, cpf, endereco, bairro, cidade, estado, cep)
+    VALUES
+    ('$nome', '$email', '$cpf', '$endereco',
+    '$bairro', '$cidade', '$estado', '$cep')";
+
+    if (mysqli_query($conn, $sql)) {
+
+        $_SESSION['temp_id_usuario'] = mysqli_insert_id($conn);
+
+        header('Location: cadastro2.php');
+        exit();
+
+    } else {
+
+        $_SESSION['erro_cadastro'] = 'Não foi possível realizar o cadastro.';
+        header('Location: cadastro1.php');
+        exit();
     }
-    $_SESSION['temp_id_usuario'] = $conn->insert_id;
-    header('Location: cadastro2.php'); exit();
 }
 
-/* B2 - SEGUNDA ETAPA DO CADASTRO E ENVIO DO E-MAIL */
-if(isset($_POST['B2'])){
-    if(!isset($_SESSION['temp_id_usuario'])){ header('Location: cadastro1.php'); exit(); }
-    $login = trim($_POST['login'] ?? '');
-    $senha = $_POST['senha'] ?? '';
-    if($login === '' || strlen($senha) < 6){
-        $_SESSION['erro_cadastro2'] = 'Informe um login e uma senha com pelo menos 6 caracteres.';
-        header('Location: cadastro2.php'); exit();
+/* B2 - SEGUNDA ETAPA */
+if (isset($_POST['B2'])) {
+
+    if (!isset($_SESSION['temp_id_usuario'])) {
+        header('Location: cadastro1.php');
+        exit();
     }
 
+    $login = mysqli_real_escape_string($conn, $_POST['login']);
+    $senha = $_POST['senha'];
     $id_usuario = (int)$_SESSION['temp_id_usuario'];
-    $senha_hash = password_hash($senha, PASSWORD_DEFAULT);
-    $stmt = $conn->prepare('INSERT INTO logins (login, senha, id_usuario) VALUES (?, ?, ?)');
-    $stmt->bind_param('ssi', $login, $senha_hash, $id_usuario);
-    if(!$stmt->execute()){
-        $_SESSION['erro_cadastro2'] = $stmt->errno == 1062 ? 'Este login já está em uso.' : 'Não foi possível concluir o cadastro.';
-        header('Location: cadastro2.php'); exit();
+
+    if ($login == '' || strlen($senha) < 6) {
+        $_SESSION['erro_cadastro2'] = 'Confira o login e a senha.';
+        header('Location: cadastro2.php');
+        exit();
     }
 
-    $stmt = $conn->prepare('SELECT nome, email FROM usuarios WHERE id = ?');
-    $stmt->bind_param('i', $id_usuario);
-    $stmt->execute();
-    $usuario = $stmt->get_result()->fetch_assoc();
+    $senha_hash = password_hash($senha, PASSWORD_DEFAULT);
 
-    $token = bin2hex(random_bytes(32));
-    $token_hash = hash('sha256', $token);
-    $stmt = $conn->prepare('UPDATE usuarios SET token_verificacao = ? WHERE id = ?');
-    $stmt->bind_param('si', $token_hash, $id_usuario);
-    $stmt->execute();
+    $sql = "INSERT INTO logins (login, senha, id_usuario)
+            VALUES ('$login', '$senha_hash', $id_usuario)";
 
-    $enviado = enviarVerificacao($usuario['email'], $usuario['nome'], $token);
-    unset($_SESSION['temp_id_usuario']);
-    $_SESSION['aviso_cadastro'] = $enviado ? 'Cadastro concluído! Enviamos um link para confirmar seu e-mail.' : 'Cadastro concluído, mas não foi possível enviar o e-mail. Confira a configuração SMTP.';
-    header('Location: login.php'); exit();
+    if (mysqli_query($conn, $sql)) {
+
+        $sql = "SELECT nome, email FROM usuarios WHERE id = $id_usuario";
+        $resultado = mysqli_query($conn, $sql);
+        $usuario = mysqli_fetch_assoc($resultado);
+
+        $token = md5(uniqid());
+
+        $sql = "UPDATE usuarios
+                SET token_verificacao = '$token'
+                WHERE id = $id_usuario";
+
+        mysqli_query($conn, $sql);
+
+        $enviado = enviarVerificacao(
+            $usuario['email'],
+            $usuario['nome'],
+            $token
+        );
+
+        unset($_SESSION['temp_id_usuario']);
+
+        if ($enviado) {
+            $_SESSION['aviso_cadastro'] = 'Cadastro concluído! Confira seu e-mail.';
+        } else {
+            $_SESSION['aviso_cadastro'] = 'Cadastro concluído, mas não foi possível enviar o e-mail.';
+        }
+
+        header('Location: login.php');
+        exit();
+
+    } else {
+
+        $_SESSION['erro_cadastro2'] = 'Não foi possível concluir o cadastro.';
+        header('Location: cadastro2.php');
+        exit();
+    }
 }
 
 /* B3 - ENTRAR */
