@@ -21,6 +21,10 @@ $stmt=$conn->prepare('SELECT SUM(quantidade) AS total FROM carrinho WHERE id_ses
 <?php if(isset($_SESSION['Logado']) && $_SESSION['Logado']==='ok'){ ?><li><form method="POST" action="historico.php"><button>Meus pedidos</button></form></li><li><form method="POST" action="cadastro_produto.php"><button>Cadastrar produto</button></form></li><li><form method="POST" action="logout.php"><button>Sair</button></form></li><?php } ?>
 </ul></nav>
 <div class="banner-container"><img src="img/Banner.png" style="width:100%;height:100%;object-fit:cover" alt="Banner SWtech"></div>
-<main class="container"><h1 class="section-title">Produtos em destaque</h1><div class="grid-produtos">
+<main class="container"><h1 class="section-title">Explore nossa tecnologia</h1>
+
+<p style="text-align:center;margin-bottom:25px;color:#718096">
+    Encontre os produtos ideais para o seu dia a dia.
+</p><div class="grid-produtos">
 <?php while($produto=$resultado->fetch_assoc()){ ?><form method="POST" action="detalhes.php" style="margin:0"><input type="hidden" name="id" value="<?php echo (int)$produto['id']; ?>"><button type="submit" class="product-card" style="width:100%;border:1px solid #e2e8f0"><img src="<?php echo htmlspecialchars($produto['imagem']); ?>" alt="<?php echo htmlspecialchars($produto['nome']); ?>"><h3><?php echo htmlspecialchars($produto['nome']); ?></h3><p class="desc"><?php echo htmlspecialchars($produto['descricao']); ?></p><div class="price">R$ <?php echo number_format($produto['preco'],2,',','.'); ?></div><span class="btn btn-primary">Ver detalhes</span></button></form><?php } ?>
 </div></main></body></html>
