@@ -1,13 +1,18 @@
 <?php
 session_start();
-require_once 'app/cons.php';
-require_once 'app/enviar_verificacao.php';
 
-$conn = new mysqli($server, $user, $password, $db);
-if($conn->connect_error){ die('Erro ao conectar ao banco de dados.'); }
-$conn->set_charset('utf8mb4');
+require_once 'app/cons.php';
+
+$conn = mysqli_connect($server, $user, $password, $db);
+
+if (!$conn) {
+    die("Erro ao conectar ao banco de dados.");
+}
+
+mysqli_set_charset($conn, "utf8mb4");
 
 $id_sessao = session_id();
+$id_sessao = mysqli_real_escape_string($conn, $id_sessao);
 
 /* B1 - PRIMEIRA ETAPA DO CADASTRO */
 if(isset($_POST['B1'])){
