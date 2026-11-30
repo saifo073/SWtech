@@ -72,31 +72,30 @@ if(isset($_POST['B2'])){
 }
 
 /* B3 - ENTRAR */
-if(isset($_POST['B3'])){
-    $login = trim($_POST['login'] ?? '');
-    $senha = $_POST['senha'] ?? '';
-    $stmt = $conn->prepare('SELECT id, senha, id_usuario FROM logins WHERE login = ?');
-    $stmt->bind_param('s', $login);
-    $stmt->execute();
-    $linha = $stmt->get_result()->fetch_assoc();
+if (isset($_POST['B3'])) {
+    $login = mysqli_real_escape_string($conn, $_POST['login']);
+    $senha = $_POST['senha'];
 
-    if($linha && password_verify($senha, $linha['senha'])){
-        $id_antigo = session_id();
-        session_regenerate_id(true);
-        $id_novo = session_id();
-        $stmt = $conn->prepare('UPDATE carrinho SET id_sessao = ? WHERE id_sessao = ?');
-        $stmt->bind_param('ss', $id_novo, $id_antigo);
-        $stmt->execute();
+    $sql = "SELECT * FROM logins WHERE login = '$login'";
+    $resultado = mysqli_query($conn, $sql);
 
-        $_SESSION['Logado'] = 'ok';
-        $_SESSION['Nome_Usuario'] = $login;
-        $_SESSION['id_usuario'] = (int)$linha['id_usuario'];
-        header('Location: confirmar.php'); exit();
+    if ($resultado && mysqli_num_rows($resultado) > 0) {
+        $linha = mysqli_fetch_assoc($resultado);
+
+        if (password_verify($senha, $linha['senha'])) {
+            $_SESSION['Logado'] = 'ok';
+            $_SESSION['Nome_Usuario'] = $login;
+            $_SESSION['id_usuario'] = $linha['id_usuario'];
+
+            header('Location: index.php');
+            exit();
+        }
     }
-    $_SESSION['erro_login'] = true;
-    header('Location: login.php'); exit();
-}
 
+    $_SESSION['erro_login'] = true;
+    header('Location: login.php');
+    exit();
+}
 /* B4 - REGISTRAR PEDIDO SIMULADO */
 if(isset($_POST['B4'])){
     if(!isset($_SESSION['Logado']) || $_SESSION['Logado'] !== 'ok'){ header('Location: login.php'); exit(); }
