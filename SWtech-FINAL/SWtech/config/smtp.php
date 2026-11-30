@@ -1,5 +1,5 @@
 <?php
-// Use variáveis de ambiente para não publicar credenciais no GitHub.
+
 return [
     'host' => 'smtp.gmail.com',
     'username' => getenv('SWTECH_EMAIL') ?: 'wanessalimasantoos09@gmail.com',
