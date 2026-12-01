@@ -7,7 +7,9 @@ require_once 'app/enviar_verificacao.php';
 $conn = mysqli_connect($server, $user, $password, $db);
 
 if (!$conn) {
-    die("Erro ao conectar ao banco de dados.");
+    error_log("Erro na conexão: " . mysqli_connect_error());
+    http_response_code(500);
+    exit("Não foi possível conectar ao sistema. Tente novamente mais tarde.");
 }
 
 mysqli_set_charset($conn, "utf8mb4");
