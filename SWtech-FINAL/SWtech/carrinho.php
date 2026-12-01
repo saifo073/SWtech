@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 
@@ -11,7 +12,7 @@ if (!$conn) {
 
 mysqli_set_charset($conn, "utf8mb4");
 
-$id_sessao = session_id();
+$id_sessao = mysqli_real_escape_string($conn, session_id());
 
 $sql = "SELECT c.id_produto, c.quantidade, p.nome, p.preco, p.imagem
         FROM carrinho c
@@ -56,14 +57,12 @@ while ($item = mysqli_fetch_assoc($resultado)) {
     <h1 class="section-title">Meu Carrinho</h1>
 
     <?php if (isset($_SESSION['erro_pedido'])) { ?>
-
         <p class="mensagem-erro">
             <?php
             echo $_SESSION['erro_pedido'];
             unset($_SESSION['erro_pedido']);
             ?>
         </p>
-
     <?php } ?>
 
     <?php if (count($itens) == 0) { ?>
@@ -84,69 +83,87 @@ while ($item = mysqli_fetch_assoc($resultado)) {
 
             <?php foreach ($itens as $item) { ?>
 
-                <?php
-                $subtotal = $item['preco'] * $item['quantidade'];
-                ?>
+                <div class="carrinho-item">
 
-              
-<div class="carrinho-item">
+                    <img class="carrinho-imagem"
+                        src="<?php echo htmlspecialchars($item['imagem']); ?>"
+                        alt="Produto">
 
-    <img
-        class="carrinho-imagem"
-        src="<?php echo htmlspecialchars($item['imagem']); ?>"
-        alt="Produto"
-    >
+                    <div class="carrinho-info">
 
-    <div class="carrinho-info">
+                        <h3>
+                            <?php echo htmlspecialchars($item['nome']); ?>
+                        </h3>
 
-        <h3>
-            <?php echo htmlspecialchars($item['nome']); ?>
-        </h3>
+                        <div class="controle-quantidade">
 
-        <div class="controle-quantidade">
+                            <form method="POST" action="banco.php">
+                                <input type="hidden" name="id_produto"
+                                    value="<?php echo $item['id_produto']; ?>">
+                                <input type="hidden" name="acao_quantidade"
+                                    value="menos">
+                                <button class="botao-quantidade" type="submit">
+                                    −
+                                </button>
+                            </form>
 
-            <form method="POST" action="banco.php">
-                <input type="hidden" name="id_produto"
-                    value="<?php echo $item['id_produto']; ?>">
-                <input type="hidden" name="acao_quantidade" value="menos">
+                            <span class="quantidade-numero">
+                                <?php echo $item['quantidade']; ?>
+                            </span>
 
-                <button class="botao-quantidade" type="submit">
-                    −
+                            <form method="POST" action="banco.php">
+                                <input type="hidden" name="id_produto"
+                                    value="<?php echo $item['id_produto']; ?>">
+                                <input type="hidden" name="acao_quantidade"
+                                    value="mais">
+                                <button class="botao-quantidade" type="submit">
+                                    +
+                                </button>
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                    <form method="POST" action="banco.php">
+                        <input type="hidden" name="id_produto"
+                            value="<?php echo $item['id_produto']; ?>">
+                        <input type="hidden" name="B7" value="1">
+                        <button class="btn btn-danger btn-remover" type="submit">
+                            Remover
+                        </button>
+                    </form>
+
+                </div>
+
+            <?php } ?>
+
+        </div>
+
+        <div class="total-box">
+            Total: R$ <?php echo number_format($total, 2, ',', '.'); ?>
+        </div>
+
+        <div class="botoes-carrinho">
+
+            <form method="POST" action="index.php">
+                <button class="btn btn-primary">
+                    Continuar comprando
                 </button>
             </form>
 
-            <span class="quantidade-numero">
-                <?php echo $item['quantidade']; ?>
-            </span>
-
-            <form method="POST" action="banco.php">
-                <input type="hidden" name="id_produto"
-                    value="<?php echo $item['id_produto']; ?>">
-                <input type="hidden" name="acao_quantidade" value="mais">
-
-                <button class="botao-quantidade" type="submit">
-                    +
+            <form method="POST" action="confirmar.php">
+                <button class="btn btn-success">
+                    Finalizar compra
                 </button>
             </form>
 
         </div>
 
-    </div>
+    <?php } ?>
 
-    <form method="POST" action="banco.php">
-        <input type="hidden" name="id_produto"
-            value="<?php echo $item['id_produto']; ?>">
-        <input type="hidden" name="B7" value="1">
+</main>
 
-        <button class="btn btn-danger btn-remover" type="submit">
-            Remover
-        </button>
-    </form>
-
-</div>
-
-
-
-
-       
+</body>
 </html>
+=
