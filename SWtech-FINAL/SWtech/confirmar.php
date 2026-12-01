@@ -45,6 +45,9 @@ if (count($itens) == 0) {
 }
 
 $sql = "SELECT * FROM usuarios WHERE id = $id_usuario";
+if (!$resultado) {
+    error_log("Erro na consulta: " . mysqli_error($conn));
+}
 $resultado_usuario = mysqli_query($conn, $sql);
 $usuario = mysqli_fetch_assoc($resultado_usuario);
 ?>
