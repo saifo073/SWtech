@@ -88,98 +88,65 @@ while ($item = mysqli_fetch_assoc($resultado)) {
                 $subtotal = $item['preco'] * $item['quantidade'];
                 ?>
 
-                <div class="carrinho-item">
+              
+<div class="carrinho-item">
 
-                    <img
-                        class="carrinho-imagem"
-                        src="<?php echo htmlspecialchars($item['imagem']); ?>"
-                        alt="Produto"
-                    >
+    <img
+        class="carrinho-imagem"
+        src="<?php echo htmlspecialchars($item['imagem']); ?>"
+        alt="Produto"
+    >
 
-                    <div class="carrinho-info">
+    <div class="carrinho-info">
 
-                        <h3>
-                            <?php echo htmlspecialchars($item['nome']); ?>
-                        </h3>
+        <h3>
+            <?php echo htmlspecialchars($item['nome']); ?>
+        </h3>
 
-                        <p>
-                            R$ <?php echo number_format($item['preco'], 2, ',', '.'); ?>
-                        </p>
+        <div class="controle-quantidade">
 
-                        <div class="controle-quantidade">
+            <form method="POST" action="banco.php">
+                <input type="hidden" name="id_produto"
+                    value="<?php echo $item['id_produto']; ?>">
+                <input type="hidden" name="acao_quantidade" value="menos">
 
-                            <form method="POST" action="banco.php">
-                                <input type="hidden" name="id_produto"
-                                    value="<?php echo $item['id_produto']; ?>">
-                                <input type="hidden" name="acao_quantidade" value="menos">
-
-                                <button class="botao-quantidade" type="submit">
-                                    −
-                                </button>
-                            </form>
-
-                            <span>
-                                <?php echo $item['quantidade']; ?>
-                            </span>
-
-                            <form method="POST" action="banco.php">
-                                <input type="hidden" name="id_produto"
-                                    value="<?php echo $item['id_produto']; ?>">
-                                <input type="hidden" name="acao_quantidade" value="mais">
-
-                                <button class="botao-quantidade" type="submit">
-                                    +
-                                </button>
-                            </form>
-
-                        </div>
-
-                        <p class="subtotal-item">
-                            Subtotal:
-                            R$ <?php echo number_format($subtotal, 2, ',', '.'); ?>
-                        </p>
-
-                    </div>
-
-                    <form method="POST" action="banco.php">
-                        <input type="hidden" name="id_produto"
-                            value="<?php echo $item['id_produto']; ?>">
-                        <input type="hidden" name="B7" value="1">
-
-                        <button class="btn btn-danger btn-remover">
-                            Remover
-                        </button>
-                    </form>
-
-                </div>
-
-            <?php } ?>
-
-        </div>
-
-        <div class="total-box">
-            Total: R$ <?php echo number_format($total, 2, ',', '.'); ?>
-        </div>
-
-        <div class="botoes-carrinho">
-
-            <form method="POST" action="index.php">
-                <button class="btn btn-primary">
-                    Continuar comprando
+                <button class="botao-quantidade" type="submit">
+                    −
                 </button>
             </form>
 
-            <form method="POST" action="confirmar.php">
-                <button class="btn btn-success">
-                    Finalizar compra
+            <span class="quantidade-numero">
+                <?php echo $item['quantidade']; ?>
+            </span>
+
+            <form method="POST" action="banco.php">
+                <input type="hidden" name="id_produto"
+                    value="<?php echo $item['id_produto']; ?>">
+                <input type="hidden" name="acao_quantidade" value="mais">
+
+                <button class="botao-quantidade" type="submit">
+                    +
                 </button>
             </form>
 
         </div>
 
-    <?php } ?>
+    </div>
 
-</main>
+    <form method="POST" action="banco.php">
+        <input type="hidden" name="id_produto"
+            value="<?php echo $item['id_produto']; ?>">
+        <input type="hidden" name="B7" value="1">
 
-</body>
+        <button class="btn btn-danger btn-remover" type="submit">
+            Remover
+        </button>
+    </form>
+
+</div>
+
+
+
+
+       
 </html>
