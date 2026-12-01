@@ -22,6 +22,10 @@ $sql = "SELECT * FROM vendas
         WHERE id_usuario = $id_usuario
         ORDER BY data_hora DESC";
 
+if (!$resultado) {
+    error_log("Erro na consulta: " . mysqli_error($conn));
+}
+
 $resultado = mysqli_query($conn, $sql);
 ?>
 
