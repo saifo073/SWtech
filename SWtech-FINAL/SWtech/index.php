@@ -28,7 +28,8 @@ if ($cat == 'todos') {
 $resultado = mysqli_query($conn, $sql);
 
 if (!$resultado) {
-    die('Erro ao carregar produtos.');
+    error_log("Erro ao carregar produtos: " . mysqli_error($conn));
+    $resultado = false;
 }
 
 $id_sessao = mysqli_real_escape_string($conn, session_id());
