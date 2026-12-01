@@ -21,10 +21,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
     mysqli_set_charset($conn, "utf8mb4");
 
-    $nome = trim($_POST['nome']);
-    $preco = number_format((float)$_POST['preco'], 2, '.', '');
-    $categoria = trim($_POST['categoria']);
-    $descricao = trim($_POST['descricao']);
+    $nome = isset($_POST['nome']) ? trim($_POST['nome']) : '';
+    $preco = isset($_POST['preco']) ? number_format((float)$_POST['preco'], 2, '.', '') : 0;
+    $categoria = isset($_POST['categoria']) ? trim($_POST['categoria']) : '';
+    $descricao = isset($_POST['descricao']) ? trim($_POST['descricao']) : '';
 
     if ($nome == '' || $preco <= 0 || $categoria == '' || $descricao == '') {
 
