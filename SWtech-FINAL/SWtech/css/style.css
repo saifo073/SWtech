@@ -56,14 +56,14 @@ body { background-color:#f4f7f6; color:#333; display:flex; flex-direction:column
     padding: 12px;
     border-radius: 10px;
     border: 1px solid #e2e8f0;
+    width: 100%;
 }
 
 .carrinho-imagem {
-    width: 60px;
-    height: 60px;
+    width: 65px;
+    height: 65px;
     object-fit: contain;
-    background: white;
-    border-radius: 6px;
+    flex-shrink: 0;
 }
 
 .carrinho-info {
@@ -93,8 +93,8 @@ body { background-color:#f4f7f6; color:#333; display:flex; flex-direction:column
 }
 
 .botao-quantidade {
-    width: 28px;
-    height: 28px;
+    width: 30px;
+    height: 30px;
     border: 1px solid #3182ce;
     border-radius: 5px;
     background: white;
@@ -140,8 +140,8 @@ body { background-color:#f4f7f6; color:#333; display:flex; flex-direction:column
     }
 
     .carrinho-imagem {
-        width: 48px;
-        height: 48px;
+        width: 50px;
+        height: 50px;
     }
 
     .carrinho-info h3 {
@@ -154,6 +154,4 @@ body { background-color:#f4f7f6; color:#333; display:flex; flex-direction:column
     }
 }
 
-        padding: 5px;
-    }
 }
