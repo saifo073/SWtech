@@ -2,6 +2,7 @@
 session_start();
 
 require_once 'app/cons.php';
+require_once 'app/enviar_verificacao.php';
 
 $conn = mysqli_connect($server, $user, $password, $db);
 
