@@ -19,6 +19,10 @@ $sql = "SELECT c.id_produto, c.quantidade, p.nome, p.preco, p.imagem
         INNER JOIN produtos p ON p.id = c.id_produto
         WHERE c.id_sessao = '$id_sessao'";
 
+if (!$resultado) {
+    error_log("Erro na consulta: " . mysqli_error($conn));
+}
+
 $resultado = mysqli_query($conn, $sql);
 
 $itens = array();
