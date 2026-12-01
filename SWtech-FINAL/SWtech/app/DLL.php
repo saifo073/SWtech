@@ -1,17 +1,22 @@
 <?php
-function banco($server, $user, $password, $db, $consulta){
-    $conexao = new mysqli($server, $user, $password, $db);
 
-    if($conexao->connect_error){
-        die("Erro ao conectar ao banco de dados: " . $conexao->connect_error);
+function banco($server, $user, $password, $db, $consulta){
+
+    $conexao = mysqli_connect($server, $user, $password, $db);
+
+    if(!$conexao){
+        die("Erro ao conectar ao banco de dados.");
     }
 
-    $resultado = $conexao->query($consulta);
+    mysqli_set_charset($conexao, "utf8mb4");
+
+    $resultado = mysqli_query($conexao, $consulta);
 
     if(!$resultado){
-        die("Erro na consulta: " . $conexao->error);
+        die("Erro na consulta ao banco de dados.");
     }
 
     return $resultado;
 }
+
 ?>
